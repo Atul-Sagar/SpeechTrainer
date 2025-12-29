@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Silent Explainer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+:root{
+  --bg:#0b1020;
+  --panel:#111827;
+  --border:#1f2937;
+  --text:#e5e7eb;
+  --muted:#9ca3af;
+  --accent:#3b82f6;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;height:100vh;
+  background:radial-gradient(1200px 600px at top,#0f172a,var(--bg));
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  color:var(--text);
+  display:flex;justify-content:center;align-items:center;
+}
+.app{
+  width:780px;max-width:96%;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:20px;
+  box-shadow:0 20px 60px rgba(0,0,0,.45);
+}
+header{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:10px;
+}
+header h1{font-size:15px;margin:0;font-weight:600}
+header span{font-size:12px;color:var(--muted)}
+
+#prompt{
+  background:#020617;
+  border:1px dashed var(--border);
+  border-radius:8px;
+  padding:8px 12px;
+  font-size:14px;
+  color:#cbd5f5;
+  margin-bottom:10px;
+}
+
+#display{
+  min-height:70px;
+  background:#020617;
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:12px;
+  font-size:18px;
+  line-height:1.6;
+  margin-bottom:10px;
+}
+
+.word{
+  display:inline-block;
+  animation:fadeOut var(--fade)ms forwards;
+}
+@keyframes fadeOut{
+  0%{opacity:1}
+  70%{opacity:.9}
+  100%{opacity:0}
+}
+
+input{
+  width:100%;
+  padding:12px;
+  font-size:17px;
+  background:#020617;
+  border:1px solid var(--border);
+  border-radius:10px;
+  color:var(--text);
+  outline:none;
+}
+input:focus{
+  border-color:var(--accent);
+  box-shadow:0 0 0 1px rgba(59,130,246,.4);
+}
+
+.controls{
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-top:10px;
+  align-items:center;
+}
+label{font-size:12px;color:var(--muted)}
+
+button{
+  background:transparent;
+  border:1px solid var(--border);
+  color:var(--text);
+  padding:6px 10px;
+  border-radius:8px;
+  font-size:12px;
+  cursor:pointer;
+}
+button:hover{border-color:var(--accent);color:var(--accent)}
+
+#fullText,#summary{
+  display:none;
+  margin-top:12px;
+  background:#020617;
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:12px;
+  font-size:14px;
+  white-space:pre-wrap;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+  <header>
+    <h1>Silent Explainer</h1>
+    <span>Think clearly. Let words go.</span>
+  </header>
+
+  <div id="prompt">What is it? → Why does it matter? → Example.</div>
+
+  <div id="display"></div>
+
+  <input id="input" placeholder="Type… words fade automatically" autofocus>
+
+  <div class="controls">
+    <label>Fade
+      <input type="range" id="fadeSlider" min="1000" max="6000" step="500" value="3000">
+    </label>
+    <button id="toggleFull">View Paragraph</button>
+    <button id="toggleSummary">Session Summary</button>
+    <button id="modeBtn">Interview Mode</button>
+  </div>
+
+  <div id="fullText"></div>
+  <div id="summary"></div>
+</div>
+
+<script>
+const input=document.getElementById("input");
+const display=document.getElementById("display");
+const fadeSlider=document.getElementById("fadeSlider");
+const fullTextDiv=document.getElementById("fullText");
+const summaryDiv=document.getElementById("summary");
+const toggleFull=document.getElementById("toggleFull");
+const toggleSummary=document.getElementById("toggleSummary");
+const modeBtn=document.getElementById("modeBtn");
+const prompt=document.getElementById("prompt");
+
+let fadeTime=3000;
+let fullText=localStorage.getItem("silentText")||"";
+let wordCount=0,sentences=0,pauses=0;
+let lastTime=Date.now();
+let interviewMode=false;
+
+document.documentElement.style.setProperty("--fade",fadeTime);
+
+fadeSlider.oninput=e=>{
+  fadeTime=+e.target.value;
+  document.documentElement.style.setProperty("--fade",fadeTime);
+};
+
+input.addEventListener("keydown",e=>{
+  if(e.key===" "){
+    const w=input.value.trim();
+    if(!w)return;
+    wordCount++;
+    const now=Date.now();
+    if(now-lastTime>2000)pauses++;
+    lastTime=now;
+    fullText+=w+" ";
+    localStorage.setItem("silentText",fullText);
+
+    const s=document.createElement("span");
+    s.textContent=w+" ";
+    s.className="word";
+    display.appendChild(s);
+    setTimeout(()=>s.remove(),fadeTime);
+    input.value="";
+  }
+  if(e.key==="Enter"){
+    e.preventDefault();
+    sentences++;
+    fullText+="\n";
+  }
+});
+
+toggleFull.onclick=()=>{
+  fullTextDiv.style.display=fullTextDiv.style.display==="block"?"none":"block";
+  fullTextDiv.textContent=fullText.trim();
+};
+
+toggleSummary.onclick=()=>{
+  summaryDiv.style.display=summaryDiv.style.display==="block"?"none":"block";
+  summaryDiv.textContent=
+`Words typed: ${wordCount}
+Sentences: ${sentences}
+Avg words / sentence: ${sentences?Math.round(wordCount/sentences):wordCount}
+Thinking pauses: ${pauses}`;
+};
+
+modeBtn.onclick=()=>{
+  interviewMode=!interviewMode;
+  if(interviewMode){
+    fadeSlider.value=4500;
+    fadeSlider.dispatchEvent(new Event("input"));
+    prompt.textContent="Answer like an interview: define → justify → example.";
+    modeBtn.textContent="Exit Interview Mode";
+  }else{
+    prompt.textContent="What is it? → Why does it matter? → Example.";
+    modeBtn.textContent="Interview Mode";
+  }
+};
+</script>
+</body>
+</html>

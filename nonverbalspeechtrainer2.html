@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Silent Explainer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+:root{
+  --bg:#0b1020;
+  --panel:#111827;
+  --border:#1f2937;
+  --text:#e5e7eb;
+  --muted:#9ca3af;
+  --accent:#3b82f6;
+}
+.light{
+  --bg:#f8fafc;
+  --panel:#ffffff;
+  --border:#e5e7eb;
+  --text:#0f172a;
+  --muted:#475569;
+  --accent:#2563eb;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;height:100vh;
+  background:var(--bg);
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  color:var(--text);
+  display:flex;justify-content:center;align-items:center;
+}
+
+.app{
+  width:800px;max-width:96%;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:20px;
+  box-shadow:0 20px 60px rgba(0,0,0,.15);
+}
+
+header{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:8px;
+}
+header h1{font-size:15px;margin:0;font-weight:600}
+header button{font-size:12px}
+
+#topic{
+  background:rgba(59,130,246,.08);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:8px 12px;
+  font-size:14px;
+  margin-bottom:10px;
+}
+
+#display{
+  min-height:70px;
+  background:rgba(0,0,0,.04);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:12px;
+  font-size:18px;
+  line-height:1.6;
+  margin-bottom:10px;
+}
+
+.word{
+  display:inline-block;
+  animation:fadeOut var(--fade)ms forwards;
+}
+@keyframes fadeOut{
+  to{opacity:0}
+}
+
+input{
+  width:100%;
+  padding:12px;
+  font-size:17px;
+  background:transparent;
+  border:1px solid var(--border);
+  border-radius:10px;
+  color:var(--text);
+  outline:none;
+}
+
+.controls{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  align-items:center;
+  margin-top:10px;
+}
+
+label{font-size:12px;color:var(--muted)}
+
+button{
+  background:transparent;
+  border:1px solid var(--border);
+  color:var(--text);
+  padding:6px 10px;
+  border-radius:8px;
+  font-size:12px;
+  cursor:pointer;
+}
+button:hover{border-color:var(--accent);color:var(--accent)}
+
+#fullText,#summary{
+  display:none;
+  margin-top:12px;
+  background:rgba(0,0,0,.04);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:12px;
+  font-size:14px;
+  white-space:pre-wrap;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+  <header>
+    <h1>Silent Explainer</h1>
+    <button id="themeBtn">Toggle Theme</button>
+    <button id="hideDisplay">Toggle Display</button>
+  </header>
+
+  <div id="topic"></div>
+
+  <div id="display"></div>
+
+  <input id="input" placeholder="Type… words fade as you think" autofocus>
+
+  <div class="controls">
+    <label>
+      Fade
+      <input type="range" id="fadeSlider" min="1000" max="6000" step="500">
+    </label>
+    <span id="fadeMetric"></span>
+
+    <button id="newTopic">New Topic</button>
+    <button id="toggleFull">View Paragraph</button>
+    <button id="toggleSummary">Summary</button>
+    <button id="clear">Clear</button>
+  </div>
+
+  <div id="fullText"></div>
+  <div id="summary"></div>
+</div>
+
+<script>
+const topics=[
+  "Explain dependency injection in simple terms",
+  "Explain why caching improves performance",
+  "Explain a technical trade-off you made",
+  "Explain how you debug a production issue",
+  "Explain asynchronous programming",
+  "Explain why clean code matters",
+  "Explain an API to a non-technical person",
+  "Explain a mistake you learned from",
+  "Explain scalability vs performance",
+  "Explain how you ensure code quality"
+];
+
+const input=document.getElementById("input");
+const display=document.getElementById("display");
+const fadeSlider=document.getElementById("fadeSlider");
+const fadeMetric=document.getElementById("fadeMetric");
+const topicDiv=document.getElementById("topic");
+const fullTextDiv=document.getElementById("fullText");
+const summaryDiv=document.getElementById("summary");
+const themeBtn=document.getElementById("themeBtn");
+
+let fade=localStorage.getItem("fade")||3000;
+let text=localStorage.getItem("text")||"";
+let words=0,sentences=0;
+let dark=localStorage.getItem("theme")!=="light";
+
+document.documentElement.style.setProperty("--fade",fade);
+fadeSlider.value=fade;
+
+function paceLabel(ms){
+  if(ms<2000) return "Fast";
+  if(ms<3500) return "Normal";
+  if(ms<5000) return "Deliberate";
+  return "Interview";
+}
+
+function updateFadeMetric(){
+  fadeMetric.textContent=
+    `Fade: ${(fade/1000).toFixed(1)}s · Pace: ${paceLabel(fade)}`;
+}
+updateFadeMetric();
+
+fadeSlider.oninput=e=>{
+  fade=+e.target.value;
+  localStorage.setItem("fade",fade);
+  document.documentElement.style.setProperty("--fade",fade);
+  updateFadeMetric();
+};
+
+function newTopic(){
+  topicDiv.textContent="Topic: "+topics[Math.floor(Math.random()*topics.length)];
+}
+newTopic();
+
+document.getElementById("newTopic").onclick=newTopic;
+
+input.addEventListener("keydown",e=>{
+  if(e.key===" "){
+    const w=input.value.trim();
+    if(!w)return;
+    words++;
+    text+=w+" ";
+    localStorage.setItem("text",text);
+
+    const s=document.createElement("span");
+    // s.textContent=w+" ";
+    s.textContent=" "+w+" ";
+    s.className="word";
+    display.appendChild(s);
+    setTimeout(()=>s.remove(),fade);
+    input.value="";
+  }
+  if(e.key==="Enter"){
+    e.preventDefault();
+    sentences++;
+    text+="\n";
+  }
+});
+
+document.getElementById("toggleFull").onclick=()=>{
+  fullTextDiv.style.display=
+    fullTextDiv.style.display==="block"?"none":"block";
+  fullTextDiv.textContent=text.trim();
+};
+
+document.getElementById("toggleSummary").onclick=()=>{
+  summaryDiv.style.display=
+    summaryDiv.style.display==="block"?"none":"block";
+  summaryDiv.textContent=
+`Words: ${words}
+Sentences: ${sentences}
+Avg words/sentence: ${sentences?Math.round(words/sentences):words}`;
+};
+
+document.getElementById("clear").onclick=()=>{
+  if(confirm("Clear this session?")){
+    text="";words=0;sentences=0;
+    localStorage.clear();
+    display.innerHTML="";
+    fullTextDiv.style.display="none";
+    summaryDiv.style.display="none";
+  }
+};
+
+document.getElementById("hideDisplay").onclick = () => {
+    
+}
+
+if(!dark) document.body.classList.add("light");
+themeBtn.onclick=()=>{
+  document.body.classList.toggle("light");
+  localStorage.setItem("theme",
+    document.body.classList.contains("light")?"light":"dark");
+};
+</script>
+</body>
+</html>

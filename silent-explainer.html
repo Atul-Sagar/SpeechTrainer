@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Silent Explainer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #111827;
+      --border: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      background: radial-gradient(1200px 600px at top, #0f172a, var(--bg));
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .app {
+      width: 720px;
+      max-width: 95%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 22px 18px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    header h1 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      margin: 0;
+      letter-spacing: 0.3px;
+    }
+
+    header span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    #display {
+      min-height: 72px;
+      padding: 14px;
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 18px;
+      line-height: 1.6;
+      margin-bottom: 12px;
+      overflow-wrap: break-word;
+    }
+
+    .word {
+      display: inline-block;
+      animation: fadeOut 3s forwards;
+    }
+
+    @keyframes fadeOut {
+      0%   { opacity: 1; }
+      70%  { opacity: 0.9; }
+      100% { opacity: 0; }
+    }
+
+    input {
+      width: 100%;
+      padding: 13px 14px;
+      font-size: 17px;
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      outline: none;
+    }
+
+    input::placeholder {
+      color: var(--muted);
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(59,130,246,0.4);
+    }
+
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    button {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    #fullText {
+      display: none;
+      margin-top: 14px;
+      padding: 14px;
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      color: #d1d5db;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Silent Explainer</h1>
+      <span>Think → Type → Let go</span>
+    </header>
+
+    <div id="display"></div>
+
+    <input
+      id="input"
+      type="text"
+      placeholder="Type freely… words fade as you think"
+      autofocus
+    />
+
+    <div class="actions">
+      <span style="font-size:12px;color:var(--muted)">
+        Words fade automatically
+      </span>
+      <button id="toggleBtn">View Full Paragraph</button>
+    </div>
+
+    <div id="fullText"></div>
+  </div>
+
+  <script>
+    const input = document.getElementById("input");
+    const display = document.getElementById("display");
+    const fullTextDiv = document.getElementById("fullText");
+    const toggleBtn = document.getElementById("toggleBtn");
+
+    const WORD_VISIBLE_TIME = 3000;
+    let fullParagraph = "";
+    let showing = false;
+
+    input.addEventListener("keydown", (e) => {
+      if (e.key === " ") {
+        const word = input.value.trim();
+        if (!word) return;
+
+        fullParagraph += word + " ";
+
+        const span = document.createElement("span");
+        span.textContent = word + " ";
+        span.className = "word";
+        display.appendChild(span);
+
+        setTimeout(() => span.remove(), WORD_VISIBLE_TIME);
+
+        input.value = "";
+      }
+
+      if (e.key === "Enter") {
+        e.preventDefault();
+        fullParagraph += "\n";
+      }
+    });
+
+    toggleBtn.addEventListener("click", () => {
+      showing = !showing;
+      if (showing) {
+        fullTextDiv.textContent = fullParagraph.trim();
+        fullTextDiv.style.display = "block";
+        toggleBtn.textContent = "Hide Full Paragraph";
+      } else {
+        fullTextDiv.style.display = "none";
+        toggleBtn.textContent = "View Full Paragraph";
+      }
+    });
+  </script>
+</body>
+</html>
